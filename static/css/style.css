@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 "Noto Sans TC",system-ui,sans-serif;background:#f2f5f2;color:#13211a}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}.hidden{display:none}
+.hero{background:linear-gradient(120deg,#0b2c1b,#123e28);color:#f4faf6;padding:44px 0 56px}
+.eyebrow{font:11px monospace;letter-spacing:.2em;color:#8fc8a3}.hero h1{font-size:clamp(26px,4vw,44px);margin:8px 0;line-height:1.15}
+.hero em{font-style:normal;color:#d7f06a}.hero p{max-width:720px;color:#c4d7ca}.hero code{background:rgba(255,255,255,.08);padding:6px 10px;border-radius:6px;font-size:12px}
+.bar{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #dce4de;border-radius:10px;padding:12px 16px;margin-top:-28px;box-shadow:0 10px 30px rgba(20,60,35,.08)}
+.sp{flex:1}select,.btn{border:1px solid #dce4de;border-radius:7px;padding:8px 12px;background:#fff;font:inherit;cursor:pointer}
+.btn.primary{background:#14532d;color:#fff;border-color:#14532d}.btn:disabled{opacity:.5}
+.err{margin-top:14px;padding:10px 14px;background:#fff3e1;border:1px solid #f1cf9d;border-radius:8px;color:#7c4a08;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.kpi{background:#fff;border:1px solid #dce4de;border-radius:10px;padding:14px 16px}
+.kpi span{display:block;font-size:12px;color:#65756c}.kpi b{font-size:26px}.kpi small{color:#65756c;margin-left:4px}
+.card{background:#fff;border:1px solid #dce4de;border-radius:10px;padding:18px 20px;margin-bottom:14px}.card h2{margin:0 0 10px;font-size:16px}
+.chart{height:340px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{padding:10px;border-bottom:1px solid #edf1ee;text-align:left;font-size:13px}th{background:#f8faf8;font-size:11px;color:#8a988f}
+.n{text-align:right;font-variant-numeric:tabular-nums}.c{text-align:center;color:#65756c;padding:30px}b.w{color:#14532d}
+.up{color:#1c7a42}.down{color:#b24d3a}.note{font-size:11px;color:#8a988f;margin:10px 0 0}.src{margin:0;padding-left:18px}.src a{color:#14532d}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.bar{flex-wrap:wrap}}

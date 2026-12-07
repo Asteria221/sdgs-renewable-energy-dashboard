@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDG 7.b.1 再生能源人均容量</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script></head>
+<body>
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">SDG 7 · INDICATOR 7.b.1</span>
+  <h1>再生能源裝置容量<em>（人均瓦特）</em>管理系統</h1>
+  <p>挪威、德國、澳洲、美國、中國、日本、巴西、英國、台灣、韓國。容量與人口於每次載入時由來源 API 取得；台灣採用政府資料。</p>
+  <code>W／人 = 容量 (MW) × 1,000,000 ÷ 人口</code>
+</div></header>
+<main class="wrap">
+  <section class="bar">
+    <label for="year">年份</label><select id="year"></select>
+    <span class="sp"></span>
+    <button id="refresh" class="btn">重新擷取</button>
+    <button id="export" class="btn primary">匯出 Excel</button>
+  </section>
+  <div id="err" class="err hidden"></div>
+  <section class="kpis">
+    <div class="kpi"><span>人均最高</span><b id="k1">—</b><small id="k1s"></small></div>
+    <div class="kpi"><span>有完整資料國家平均</span><b id="k2">—</b><small>W／人</small></div>
+    <div class="kpi"><span>合計容量</span><b id="k3">—</b><small>MW</small></div>
+    <div class="kpi"><span>有完整資料</span><b id="k4">—</b><small>/ 10 國</small></div>
+  </section>
+  <section class="card"><h2>人均容量排名（W／人）</h2><div class="chart"><canvas id="chart"></canvas></div></section>
+  <section class="card"><h2>國家明細</h2>
+    <div class="scroll"><table><thead><tr><th>排名</th><th>國家</th><th class="n">容量 (MW)</th><th class="n">人口</th><th class="n">W／人</th><th class="n">年增率</th><th>容量來源</th><th>人口來源</th><th>狀態</th></tr></thead>
+    <tbody id="tb"><tr><td colspan="9" class="c">連線資料源中…</td></tr></tbody></table></div>
+    <p class="note">缺資料時顯示「—」，不推估、不填補。IRENA 與 World Bank 為年度資料，「即時」指每次載入時向來源重新擷取（伺服器快取 6 小時）。</p>
+  </section>
+  <section class="card"><h2>資料來源</h2><ul class="src">
+    <li><a href="https://pxweb.irena.org/pxweb/en/IRENASTAT/Power%20Capacity%20and%20Generation/" target="_blank" rel="noopener">IRENA Power Capacity and Generation</a>：除台灣外的容量</li>
+    <li><a href="https://data.gov.tw/dataset/163718" target="_blank" rel="noopener">經濟部能源署 再生能源裝(設)置容量年資料</a>：台灣容量</li>
+    <li><a href="https://data.worldbank.org/indicator/SP.POP.TOTL" target="_blank" rel="noopener">World Bank SP.POP.TOTL</a>：除台灣外的人口</li>
+    <li><a href="https://data.gov.tw/dataset/32970" target="_blank" rel="noopener">內政部戶政司 動態資料統計表 ODRP003</a>：台灣人口</li></ul></section>
+</main>
+<script>window.CY={{ current_year }};</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body></html>
