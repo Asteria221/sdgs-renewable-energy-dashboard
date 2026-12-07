@@ -23,7 +23,7 @@ def build(year):
             if y in (prev, year):
                 cap[('TWN', y)] = v; cap_src[('TWN', y)] = '經濟部能源署'
     except Exception as e:
-        errors.append(f'能源署台灣容量暫時無法取得：{e}')
+        errors.append(f'能源署台灣容量暫時無法取得（改用 IRENA 台灣值）：{e}')
     for y in (prev, year):
         try:
             pop[('TWN', y)] = taiwan.fetch_population(y); pop_src[('TWN', y)] = '內政部戶政司'
@@ -45,19 +45,18 @@ def build(year):
             'capacity_source': cap_src.get((k, year), '—'), 'population_source': pop_src.get((k, year), '—'),
             'status': '完整' if w else '資料待補',
         })
+    return {'year': year, 'generated_at': datetime.now(timezone.utc).isoformat(), 'countries': rows, 'errors': errors}
+
+def rank(rows):
     ranked = sorted([r for r in rows if r['w_per_capita']], key=lambda r: -r['w_per_capita'])
     for i, r in enumerate(ranked, 1):
         r['rank'] = i
     for r in rows:
         r.setdefault('rank', None)
-    return {
-        'year': year, 'generated_at': datetime.now(timezone.utc).isoformat(),
-        'countries': rows, 'ranked': ranked, 'errors': errors,
-        'summary': {
-            'available': len(ranked),
-            'avg': round(sum(r['w_per_capita'] for r in ranked) / len(ranked), 1) if ranked else None,
-            'total_capacity_mw': sum(r['capacity_mw'] for r in rows if r['capacity_mw']),
-            'total_population': sum(r['population'] for r in rows if r['population']),
-            'leader': ranked[0] if ranked else None,
-        },
-    }
+    return ranked
+
+def select(data, codes):
+    rows = [dict(r) for r in data['countries'] if not codes or r['code'] in codes]
+    for r in rows:
+        r.pop('rank', None)
+    return dict(data, countries=rows, ranked=rank(rows))

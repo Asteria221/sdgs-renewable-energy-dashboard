@@ -22,11 +22,9 @@ def _table_url():
 def _pick(var, test, fallback_total=True):
     pairs = list(zip(var['values'], var['valueTexts']))
     hit = [v for v, t in pairs if test(t.lower())]
-    if hit:
+    if hit or not fallback_total:
         return hit
-    if fallback_total:
-        hit = [v for v, t in pairs if re.fullmatch(r'(total|all)[^a-z]*.*', t.lower())]
-    return hit
+    return [v for v, t in pairs if re.fullmatch(r'(total|all)[^a-z]*.*', t.lower())]
 
 def fetch_capacity(years):
     key = 'irena:' + ','.join(map(str, sorted(years)))
@@ -36,20 +34,18 @@ def fetch_capacity(years):
     url = _table_url()
     meta = requests.get(url, headers=HDR, timeout=30)
     meta.raise_for_status()
-    variables = meta.json()['variables']
     query, country_map, year_map, warnings = [], {}, {}, []
-    for var in variables:
-        code, text = var['code'], (var['text'] + ' ' + var['code']).lower()
+    for var in meta.json()['variables']:
+        text = (var['text'] + ' ' + var['code']).lower()
         if 'country' in text:
-            vals = []
+            sel = []
             for c in COUNTRIES:
                 names = [_norm(a) for a in c['aliases']]
                 m = [v for v, t in zip(var['values'], var['valueTexts']) if _norm(t) in names or v.upper() == c['code']]
                 if m:
-                    vals.append(m[0]); country_map[m[0]] = c['code']
+                    sel.append(m[0]); country_map[m[0]] = c['code']
                 else:
                     warnings.append(f"IRENA 找不到 {c['name_zh']}")
-            sel = vals
         elif 'year' in text:
             sel = []
             for v, t in zip(var['values'], var['valueTexts']):
@@ -63,7 +59,7 @@ def fetch_capacity(years):
             sel = _pick(var, lambda t: False) or var['values']
         if not sel:
             raise RuntimeError(f"IRENA 欄位 {var['text']} 無法對應所需選項")
-        query.append({'code': code, 'selection': {'filter': 'item', 'values': sel}})
+        query.append({'code': var['code'], 'selection': {'filter': 'item', 'values': sel}})
     r = requests.post(url, json={'query': query, 'response': {'format': 'json-stat2'}}, headers=HDR, timeout=60)
     r.raise_for_status()
     result = (parse_jsonstat(r.json(), country_map, year_map), warnings)
@@ -79,7 +75,7 @@ def _codes(cat):
 def parse_jsonstat(js, country_map, year_map):
     if 'dataset' in js:
         js = js['dataset']
-    ids, sizes, vals = js['id'], js['size'], js['value'] if 'value' in js else js.get('values', [])
+    ids, sizes, vals = js['id'], js['size'], js.get('value', js.get('values', []))
     cats = [_codes(js['dimension'][i]['category']) for i in ids]
     if isinstance(vals, dict):
         vals = [vals.get(str(i)) for i in range(max(map(int, vals)) + 1)] if vals else []
@@ -91,9 +87,9 @@ def parse_jsonstat(js, country_map, year_map):
         for s in reversed(sizes):
             coords.append(rem % s); rem //= s
         coords.reverse()
-        keys = {d: cats[n][c] for n, (d, c) in enumerate(zip(ids, coords))}
-        iso = next((country_map[k] for k in keys.values() if k in country_map), None)
-        yr = next((year_map[k] for k in keys.values() if k in year_map), None)
+        keys = [cats[n][c] for n, c in enumerate(coords)]
+        iso = next((country_map[k] for k in keys if k in country_map), None)
+        yr = next((year_map[k] for k in keys if k in year_map), None)
         if iso and yr:
             out[(iso, yr)] = out.get((iso, yr), 0) + float(v)
     return out
