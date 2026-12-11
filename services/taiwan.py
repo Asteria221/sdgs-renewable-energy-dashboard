@@ -1,5 +1,5 @@
 """台灣政府資料：人口（內政部戶政司）與發電裝置容量（經濟部能源署「發電裝置容量年資料」set_id=69）。"""
-import os, re, csv, io, threading
+import os, re, csv, io
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -57,26 +57,24 @@ def parse_mix(text):
                 try: d[k] = float(row[i]) * f
                 except ValueError: pass
         if 'renewable' in d:
-            out[int(row[0])] = d
+            out[str(int(row[0]))] = d
     return out
 
-def fetch_mix():
-    for ref in (None, 'https://www.moeaea.gov.tw/ECW/populace/opendata/Opendata.aspx'):
-        h = dict(BROWSER)
-        if ref: h['Referer'] = ref
-        try:
-            r = requests.get(MIX_URL, headers=h, timeout=10)
-            r.raise_for_status()
-            out = parse_mix(r.content.decode('utf-8-sig', errors='replace'))
-            if out:
-                return out, True
-        except Exception:
-            pass
+def load_mix():
+    """先試即時下載（快速失敗），否則讀官方開放資料快照。回傳 (資料, {'live': bool})。"""
+    try:
+        r = requests.get(MIX_URL, headers=BROWSER, timeout=(4, 10))
+        r.raise_for_status()
+        out = parse_mix(r.content.decode('utf-8-sig', errors='replace'))
+        if out:
+            return out, {'live': True}
+    except Exception:
+        pass
     with open(SNAP, encoding='utf-8-sig') as f:
-        return parse_mix(f.read()), False
+        return parse_mix(f.read()), {'live': False}
 
 POP_URL = 'https://www.ris.gov.tw/rs-opendata/api/v1/datastore/{ds}/{yyymm}'
-_POP, _lock = {}, threading.Lock()
+TO = (5, 20)
 
 def _total_key(row):
     for k in ('people_total', 'total'):
@@ -92,7 +90,7 @@ def _num(x):
     except ValueError: return None
 
 def _page(ds, yyymm, page):
-    r = requests.get(POP_URL.format(ds=ds, yyymm=yyymm), params={'page': page}, headers=BROWSER, timeout=12)
+    r = requests.get(POP_URL.format(ds=ds, yyymm=yyymm), params={'page': page}, headers=BROWSER, timeout=TO)
     r.raise_for_status()
     return r.json()
 
@@ -107,22 +105,19 @@ def _pop_from(ds, yyymm):
     pages = int(js.get('totalPage') or 1)
     total = sum(v for v in (_num(x.get(key)) for x in rows) if v)
     if pages > 1:
-        with ThreadPoolExecutor(max_workers=8) as ex:
+        with ThreadPoolExecutor(max_workers=6) as ex:
             for j in ex.map(lambda p: _page(ds, yyymm, p), range(2, pages + 1)):
                 total += sum(v for v in (_num(x.get(key)) for x in (j.get('responseData') or [])) if v)
     return total
 
-def fetch_population(year):
-    with _lock:
-        if year in _POP:
-            return _POP[year]
+def load_population(year):
+    """當年 12 月底全國人口（各村里加總）。yyymm 為民國年＋月。"""
     yyymm, errs = f'{year - 1911}12', []
     for ds in ('ODRP003', 'ODRP013'):
         try:
             t = _pop_from(ds, yyymm)
             if t > 0:
-                with _lock: _POP[year] = float(t)
-                return float(t)
+                return float(t), {}
         except Exception as e:
-            errs.append(str(e)[:100])
+            errs.append(str(e))
     raise RuntimeError('；'.join(errs))

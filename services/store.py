@@ -1,82 +1,56 @@
-"""快取：有舊結果就立刻回傳並在背景更新；同一年份同時只建置一次；結果寫入磁碟。"""
-import json, os, threading, time
-from config import FRESH_SECONDS, STALE_SECONDS, CACHE_DIR
-from services import metrics
+"""背景載入 + 快取：請求不等待來源；每個資料來源獨立載入，成功結果存磁碟，失敗時保留舊資料。"""
+import json, os, re, threading, time
+from concurrent.futures import ThreadPoolExecutor
+from config import FRESH_SECONDS, CACHE_DIR
 
-_mem, _busy, _locks = {}, set(), {}
-_g = threading.Lock()
+_pool = ThreadPoolExecutor(max_workers=8)
+_lock = threading.Lock()
+_S = {}
 
-def _ylock(y):
-    with _g:
-        return _locks.setdefault(y, threading.Lock())
+def _file(key):
+    return os.path.join(CACHE_DIR, 'sdg7b1_' + re.sub(r'[^A-Za-z0-9_-]', '_', key) + '.json')
 
-def _path(y):
-    return os.path.join(CACHE_DIR, f'sdg7b1_v3_{y}.json')
+def _new():
+    return {'data': None, 'ts': 0.0, 'state': 'loading', 'msg': '', 'busy': False, 'fail_ts': 0.0, 'meta': {}}
 
-def _hit(y):
-    with _g:
-        h = _mem.get(y)
-    if h:
-        return h
+def _from_disk(key):
     try:
-        p = _path(y)
-        with open(p, encoding='utf-8') as f:
-            h = (json.load(f), os.path.getmtime(p), FRESH_SECONDS)
-        with _g:
-            _mem[y] = h
-        return h
+        with open(_file(key), encoding='utf-8') as f:
+            d = json.load(f)
+        e = _new(); e.update(data=d['data'], ts=d['ts'], state='ok', meta=d.get('meta', {}))
+        return e
     except Exception:
         return None
 
-def _refresh(y):
-    new = metrics.build(y)
-    full = sum(1 for r in new['countries'] if r['w_per_capita']) >= 8
-    with _g:
-        old = _mem.get(y)
-        if old and metrics.completeness(new) < metrics.completeness(old[0]):
-            _mem[y] = (old[0], time.time(), 120)
-            return old[0]
-        _mem[y] = (new, time.time(), FRESH_SECONDS if full else 120)
+def _run(key, loader):
     try:
-        with open(_path(y), 'w', encoding='utf-8') as f:
-            json.dump(new, f, ensure_ascii=False)
-    except Exception:
-        pass
-    return new
-
-def _bg(y):
-    with _g:
-        if y in _busy:
-            return
-        _busy.add(y)
-    def run():
+        data, meta = loader()
+        with _lock:
+            e = _S[key]; e.update(data=data, ts=time.time(), state='ok', msg='', busy=False, meta=meta or {})
         try:
-            with _ylock(y):
-                _refresh(y)
+            with open(_file(key), 'w', encoding='utf-8') as f:
+                json.dump({'data': data, 'ts': time.time(), 'meta': meta or {}}, f, ensure_ascii=False)
         except Exception:
             pass
-        finally:
-            with _g:
-                _busy.discard(y)
-    threading.Thread(target=run, daemon=True).start()
+    except Exception as ex:
+        with _lock:
+            e = _S[key]; e.update(busy=False, fail_ts=time.time(), msg=str(ex)[:160])
+            if e['data'] is None:
+                e['state'] = 'error'
 
-def get(year, force=False):
-    h = _hit(year)
-    if h and not force:
-        data, ts, ttl = h
-        age = time.time() - ts
-        if age <= ttl:
-            return data
-        if age < STALE_SECONDS:
-            _bg(year)
-            return data
-    with _ylock(year):
-        h = _hit(year)
-        if h and not force and time.time() - h[1] <= h[2]:
-            return h[0]
-        return _refresh(year)
-
-def warm(years):
-    for y in years:
-        try: get(y)
-        except Exception: pass
+def ensure(key, loader, ttl=FRESH_SECONDS, force=False, retry_after=60):
+    """立即回傳目前狀態；必要時在背景啟動載入。"""
+    with _lock:
+        e = _S.get(key)
+        if e is None:
+            e = _from_disk(key) or _new()
+            _S[key] = e
+        age = time.time() - e['ts']
+        stale = force or e['data'] is None or age > ttl
+        cooling = e['state'] == 'error' and time.time() - e['fail_ts'] < retry_after and not force
+        if stale and not e['busy'] and not cooling:
+            e['busy'] = True
+            if e['data'] is None:
+                e['state'] = 'loading'
+            _pool.submit(_run, key, loader)
+        return {k: (dict(v) if isinstance(v, dict) else v) for k, v in e.items()} | {'data': e['data']}
