@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}{{ cinfo.name_zh }}｜SDG 7.b.1 國別詳細資料{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/country.js') }}"></script>{% endblock %}
+{% block body %}
+<section class="hero small"><div class="wrap">
+  <a class="back" href="/">← 回到十國總覽</a>
+  <span class="eyebrow">COUNTRY PROFILE · SDG 7.b.1</span>
+  <h1>{{ cinfo.name_zh }} <em>{{ cinfo.name_en }}</em></h1>
+  <p>再生能源與非再生能源的裝置容量結構與占比。</p>
+</div></section>
+<main class="wrap" id="main">
+  <section class="panel">
+    <div class="ctl-row">
+      <div class="field"><label for="csel">國家</label><select id="csel">{% for c in countries %}<option value="{{ c.code }}" {% if c.code==code %}selected{% endif %}>{{ c.name_zh }}（{{ c.name_en }}）</option>{% endfor %}</select></div>
+      <div class="field"><label for="year">資料年份</label><select id="year"></select></div>
+      <span id="loading" class="loading hidden"><i></i>載入中…</span>
+      <div class="sp"></div>
+      <button id="export" class="btn primary">匯出此國 Excel</button>
+    </div>
+  </section>
+  <details id="status" class="status"><summary><span id="stSum">資料來源狀態載入中…</span></summary><div id="stList"></div></details>
+  <div id="empty" class="panel hidden"></div>
+  <div id="content">
+  <section class="kpis">
+    <div class="kpi k-a"><span>人均再生容量</span><b id="k1"><i class="sk"></i></b><small>W／人</small></div>
+    <div class="kpi k-b"><span>再生能源容量</span><b id="k2"><i class="sk"></i></b><small>MW</small></div>
+    <div class="kpi k-c"><span>非再生能源容量</span><b id="k3"><i class="sk"></i></b><small>MW</small></div>
+    <div class="kpi k-d"><span>人口</span><b id="k4"><i class="sk"></i></b><small id="k4s"></small></div>
+  </section>
+  <section class="grid3">
+    <div class="panel"><h2>再生 vs 非再生</h2><p class="sub">占再生＋非再生裝置容量</p><div class="chart pie"><canvas id="p0"></canvas></div></div>
+    <div class="panel"><h2>再生能源組成</h2><p class="sub">各能源別占再生能源裝置容量</p><div class="chart pie"><canvas id="p1"></canvas></div></div>
+    <div class="panel"><h2>非再生能源組成</h2><p class="sub">各能源別占非再生能源裝置容量</p><div class="chart pie"><canvas id="p2"></canvas></div></div>
+  </section>
+  <section class="grid2">
+    <div class="panel"><h2>再生能源明細</h2><div id="t1"></div></div>
+    <div class="panel"><h2>非再生能源明細</h2><div id="t2"></div></div>
+  </section>
+  <section class="panel"><h2>各類再生能源（人均）</h2><p class="sub">風力＝陸域＋離岸；生質能＝固態＋液態＋氣態生質燃料</p><div id="t3"></div></section>
+  </div>
+</main>
+{% endblock %}

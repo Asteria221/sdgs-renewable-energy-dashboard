@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}SDG 7.b.1 再生能源裝置容量（人均瓦特）{% endblock %}</title>
+<meta name="description" content="SDG 7 永續能源目標下，指標 7.b.1 再生能源發電裝置容量（人均瓦特）與再生／非再生能源結構的十國比較。">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/common.js') }}"></script>
+{% block scripts %}{% endblock %}</head>
+<body>
+<header class="top"><div class="wrap row">
+  <a class="brand" href="/"><span class="goal">7</span><div><b>SDG 7 · Affordable and Clean Energy</b><small>Indicator 7.b.1 Monitoring Console</small></div></a>
+  <nav><a href="/#about">指標說明</a><a href="/#explore">數據探索</a><a href="/#types">各類能源比較</a><a href="/#countries">各國詳細</a><a href="/#sources">資料來源</a></nav>
+</div></header>
+{% block body %}{% endblock %}
+<footer><div class="wrap row"><span>SDG 7.b.1 再生能源人均容量監測平台</span><span>資料：IRENA · World Bank · 經濟部能源署 · 內政部戶政司</span></div></footer>
+<script>window.CY={{ current_year }};window.COUNTRIES={{ countries|tojson }};</script>
+</body></html>
