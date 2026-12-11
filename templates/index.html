@@ -1,38 +1,37 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SDG 7.b.1 再生能源裝置容量（人均瓦特）｜十國監測平台</title>
-<meta name="description" content="SDG 7 永續能源目標下，指標 7.b.1 再生能源發電裝置容量（人均瓦特）的十國比較。">
+<meta name="description" content="SDG 7 永續能源目標下，指標 7.b.1 再生能源發電裝置容量（人均瓦特）與再生／非再生能源結構的十國比較。">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script></head>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script defer src="{{ url_for('static', filename='js/app.js') }}"></script></head>
 <body>
 <header class="top"><div class="wrap row">
   <div class="brand"><span class="goal">7</span><div><b>SDG 7 · Affordable and Clean Energy</b><small>Indicator 7.b.1 Monitoring Console</small></div></div>
-  <nav><a href="#about">指標說明</a><a href="#explore">數據探索</a><a href="#table">國家明細</a><a href="#sources">資料來源</a></nav>
+  <nav><a href="#about">指標說明</a><a href="#explore">數據探索</a><a href="#mix">能源結構</a><a href="#detail">各國詳細</a><a href="#sources">資料來源</a></nav>
 </div></header>
-
 <section class="hero"><div class="wrap">
   <span class="eyebrow">SDG INDICATOR 7.b.1</span>
   <h1>再生能源發電裝置容量<br><em>人均瓦特（W／人）</em></h1>
-  <p>比較挪威、德國、澳洲、美國、中國、日本、巴西、英國、台灣、韓國十個經濟體每人平均擁有的再生能源裝置容量。</p>
+  <p>比較挪威、德國、澳洲、美國、中國、日本、巴西、英國、台灣、韓國的人均再生能源裝置容量，並逐項列出再生能源與非再生能源的容量及占比。</p>
   <div class="formula"><span>計算方式</span><code>W／人 ＝ 再生能源裝置容量 (MW) × 1,000,000 ÷ 人口</code></div>
 </div></section>
-
 <main class="wrap">
   <section id="about" class="about">
     <div><h2>關於指標 7.b.1</h2>
       <p>聯合國環境署（UNEP）對 SDG 指標 7.b.1 的名稱為「發展中與已發展國家的再生能源發電裝置容量（人均瓦特）」，衡量以再生能源發電的電廠裝置容量，除以該國總人口。</p></div>
     <div class="facts">
-      <div><b>測量對象</b><span>裝置容量（瓦特），不是發電量或再生能源占比</span></div>
+      <div><b>測量對象</b><span>裝置容量（瓦特），不是發電量</span></div>
       <div><b>分母</b><span>總人口</span></div>
-      <div><b>全球資料來源</b><span>各國統計機構與能源主管機關，透過 IRENA 年度問卷提供</span></div>
+      <div><b>本平台補充</b><span>再生與非再生裝置容量的分項與占比（容量占比，非發電量占比）</span></div>
     </div>
   </section>
-
-  <section id="explore" class="panel controls">
+  <section id="explore" class="panel">
     <div class="ctl-row">
       <div class="field"><label for="year">資料年份</label><select id="year"></select></div>
       <div class="sp"></div>
-      <button id="refresh" class="btn">重新擷取資料</button>
+      <button id="refresh" class="btn">重新擷取</button>
       <button id="export" class="btn primary">匯出 Excel</button>
     </div>
     <div class="ctl-head"><label>選擇國家（可單選、複選或全選）</label>
@@ -40,40 +39,34 @@
     <div id="chips" class="chips"></div>
     <p class="hint">點選國家名稱可加入或移除；點「僅」只看該國。</p>
   </section>
-
-  <div id="err" class="err hidden"></div>
-
+  <details id="status" class="status"><summary><span id="stSum">資料來源狀態載入中…</span></summary><div id="stList"></div></details>
   <section class="kpis">
-    <div class="kpi"><span>人均容量最高</span><b id="k1">—</b><small id="k1s"></small></div>
-    <div class="kpi"><span>所選國家平均</span><b id="k2">—</b><small>W／人（簡單平均）</small></div>
-    <div class="kpi"><span>所選國家合計容量</span><b id="k3">—</b><small>MW</small></div>
-    <div class="kpi"><span>具完整資料</span><b id="k4">—</b><small id="k4s"></small></div>
+    <div class="kpi"><span>人均容量最高</span><b id="k1"><i class="sk"></i></b><small id="k1s"></small></div>
+    <div class="kpi"><span>所選國家平均再生占比</span><b id="k2"><i class="sk"></i></b><small>占再生＋非再生裝置容量（簡單平均）</small></div>
+    <div class="kpi"><span>所選國家再生合計容量</span><b id="k3"><i class="sk"></i></b><small>MW</small></div>
+    <div class="kpi"><span>具完整人均資料</span><b id="k4"><i class="sk"></i></b><small id="k4s"></small></div>
   </section>
-
   <section class="grid2">
     <div class="panel"><h2>人均再生能源裝置容量排名</h2><p class="sub">單位：W／人</p><div class="chart"><canvas id="c1"></canvas></div></div>
-    <div class="panel"><h2>再生能源裝置容量</h2><p class="sub">單位：MW</p><div class="chart"><canvas id="c2"></canvas></div></div>
+    <div id="mix" class="panel"><h2>再生與非再生裝置容量占比</h2><p class="sub">占再生＋非再生裝置容量的百分比</p><div class="chart"><canvas id="c2"></canvas></div></div>
   </section>
-
   <section id="table" class="panel">
-    <div class="ph"><div><h2>國家明細</h2><p class="sub" id="tableSub"></p></div></div>
-    <div class="scroll"><table><thead><tr><th>排名</th><th>國家</th><th class="n">容量 (MW)</th><th class="n">人口</th><th class="n">W／人</th><th class="n">較前一年</th><th>容量來源</th><th>人口來源</th></tr></thead>
-    <tbody id="tb"><tr><td colspan="8" class="c">連線資料源中…</td></tr></tbody></table></div>
-    <p class="note">缺資料時顯示「—」，不推估、不填補。「較前一年」為 W／人的年增減百分比。</p>
+    <div class="ph"><h2>國家總覽</h2><p class="sub" id="tableSub"></p></div>
+    <div class="scroll"><table><thead><tr><th>排名</th><th>國家</th><th class="n">再生容量 (MW)</th><th class="n">非再生容量 (MW)</th><th class="n">再生占比</th><th class="n">非再生占比</th><th class="n">人口</th><th class="n">W／人</th><th class="n">較前一年</th><th>容量來源</th><th>人口來源</th></tr></thead>
+    <tbody id="tb"><tr><td colspan="11" class="c">載入中…</td></tr></tbody></table></div>
+    <p class="note">缺資料時顯示「—」，不推估、不填補。占比為裝置容量占比，不代表發電量占比。</p>
   </section>
-
+  <section id="detail"><div class="sec-head"><h2>各國詳細資料</h2><p class="sub">再生能源與非再生能源逐項列出（MW 與占比）。點開各國查看。</p></div><div id="cards"></div></section>
   <section id="sources" class="panel">
     <h2>資料來源與方法</h2>
     <div class="src-grid">
-      <div><b>再生能源容量</b><p><a href="https://pxweb.irena.org/pxweb/en/IRENASTAT/Power%20Capacity%20and%20Generation/" target="_blank" rel="noopener">IRENA Power Capacity and Generation</a>（Total Renewable，Electricity Installed Capacity，MW）。</p>
-        <p>台灣：<a href="https://data.gov.tw/dataset/163718" target="_blank" rel="noopener">經濟部能源署 再生能源裝(設)置容量年資料</a>，單位千瓩（1 千瓩 ＝ 1 MW）。</p></div>
-      <div><b>人口</b><p><a href="https://data.worldbank.org/indicator/SP.POP.TOTL" target="_blank" rel="noopener">World Bank Open Data，SP.POP.TOTL</a>。</p>
-        <p>台灣：<a href="https://www.ris.gov.tw/rs-opendata/api/Main/docs/v1" target="_blank" rel="noopener">內政部戶政司開放資料 API</a>，各村里 12 月底人口加總。</p></div>
-      <div><b>資料限制</b><p>台灣與其他九國的容量、人口來自不同機關，統計口徑可能不同；比較時請留意。IRENA 與 World Bank 為年度資料，「即時」指每次載入時向來源重新擷取（伺服器快取 6 小時），來源尚未發布的年份會顯示待補。</p></div>
+      <div><b>九國容量與結構</b><p><a href="https://pxweb.irena.org/pxweb/en/IRENASTAT/Power%20Capacity%20and%20Generation/" target="_blank" rel="noopener">IRENA Power Capacity and Generation</a>，Electrical Installed Capacity (MW)，依技術別取得再生與非再生各項。</p></div>
+      <div><b>台灣容量與結構</b><p><a href="https://data.gov.tw/dataset/16480" target="_blank" rel="noopener">經濟部能源署「發電裝置容量年資料」</a>（全國，單位千瓩，1 千瓩 ＝ 1 MW）。非再生含抽蓄水力、燃煤、燃油、燃氣與核能。</p></div>
+      <div><b>人口</b><p><a href="https://data.worldbank.org/indicator/SP.POP.TOTL" target="_blank" rel="noopener">World Bank，SP.POP.TOTL</a>；台灣為<a href="https://www.ris.gov.tw/rs-opendata/api/Main/docs/v1" target="_blank" rel="noopener">內政部戶政司開放資料</a>，各村里 12 月底人口加總。</p></div>
     </div>
+    <p class="note">限制：台灣與其他九國的分類與統計機關不同（例如台灣分「廢棄物」，IRENA 分「可再生廢棄物」與生質燃料），比較時請留意。「其他／彙總差額」是來源提供的合計減去已列細項之和，僅在差額超過 0.5 MW 時列出。能源署若未接受雲端連線，台灣容量改用官方開放資料快照，並於來源欄標示。</p>
   </section>
 </main>
 <footer><div class="wrap row"><span>SDG 7.b.1 再生能源人均容量監測平台</span><span>資料：IRENA · World Bank · 經濟部能源署 · 內政部戶政司</span></div></footer>
 <script>window.CY={{ current_year }};window.COUNTRIES={{ countries|tojson }};</script>
-<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body></html>
