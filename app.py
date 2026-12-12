@@ -24,6 +24,10 @@ threading.Thread(target=_warm, daemon=True).start()
 def index():
     return render_template('index.html', current_year=datetime.now().year, countries=COUNTRIES)
 
+@app.route('/healthz')
+def healthz():
+    return 'ok'
+
 @app.route('/api/metrics')
 def api_metrics():
     y = _year()
